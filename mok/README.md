@@ -37,4 +37,28 @@ Because hardware manufactures do not embed OS or user generated signing keys in 
 
 <img src="phase2.jpeg">
 
+- `shim.efi` (First Stage Bootloader)
+    - Minimal EFI binary signed by Microsoft 3rd party UEFI CA
+        - This allows it to pass the `db` checks out of the box
+        - `shim` has two additional trust sources
+            - Linux distros embedded public certificate
+            - (MOK) Machine Owner Key database
+- UEFI NVRAM Variables `MokList` vs `MokListRT`
+    - `MokList`
+        - Boot Services only UEFI NVRAM variable holding enrolled MOK certificates
+            - Firmware locks Boot Services vars once the OS boots `ExitBootServices()`
+    - `MokListRT`
+        - Read only run time mirror of `MokList` created by `shim` before handing control to the kernel
+        - This allows the kernel to read enrolled MOK certificates
+- `mmx64.efi` / `MokManager` AND Physical Presence
+    - `mokutil --import` inside Linux does not enroll the key immediately
+        - The pending cert is pending and waiting for a one time password to be written into a staging NVRAM var `MokNew`
+        - On reboot `shim` detects `MokNew` and launches `MokManager`
+            - The blue MOK enrollment screen
+
+## Phase 3: Kernel Lockdown and Module Signature Enforcement
+
+`shim` verifies GRUB, then GRUB verifies the Linux kernel image `vmlinuz`, the running kernel takes over signature enforcement for loadable kernel modules `.ko`.
+
+<img src="phase3.jpeg">
 
