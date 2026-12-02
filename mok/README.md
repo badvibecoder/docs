@@ -62,3 +62,33 @@ Because hardware manufactures do not embed OS or user generated signing keys in 
 
 <img src="phase3.jpeg">
 
+- Kernel Lockdown and `module.sig_enforce`
+    - With Secure Boot enabled the Linux Kernel auto activates kernel lockdown in `integrity` mode via `cat /sys/kernel/security/lockdown`
+        - Signature checking is enforced
+        - `cat /sys/module/parameters/sig_enforce`
+            - Under enforcement `modprobe` and `insmod` reject unsigned modules or any modules signed by an untrusted key
+- In-Kernel Keyrings `.builtin_trusted_keys` and `.platform`
+    - `.builtin_trusted_keys`
+        - Holds public  keys compiled directly into kernel binary at build time
+            - The distros kernel module signing key
+    - `.platform`
+        - Populated during early kernel boot from UEFI `db` and `MokListRT`
+            - You can inspect keys with
+                - `sudo keyctl list %:.platform` and
+                - `sudo keyctl list %:.builtin_trusted_keys`
+- Appended PKCS#7 Signatures `.ko`
+    - `.ko` files are the standard ELF binaries with raw PKCS#7 crypto signatures
+        - Literal marker string `~Module signature appended~` tacked to the end of the file
+        - `modinfo <module_name>` parses that footer to display
+            - `signer`
+            - `sig_key`
+            - `sig_hashalgo`
+
+## Phase 4: Build Systems and Distrobution Workflows (Ubuntu vs RHEL vs ARCH)
+
+
+
+<img src="phase4.jpeg">
+
+
+
