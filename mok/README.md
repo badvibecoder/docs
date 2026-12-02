@@ -86,9 +86,37 @@ Because hardware manufactures do not embed OS or user generated signing keys in 
 
 ## Phase 4: Build Systems and Distrobution Workflows (Ubuntu vs RHEL vs ARCH)
 
-
+Out of tree drivers like `amdgpu`, `nvidia`, or custom vendor kernel modules are compiled against the local kernel headers and must be signed after compilation.
 
 <img src="phase4.jpeg">
 
+- Ubuntu
+    - `DKMS` + `shim-signed`
+    - on first out of tree build `dkms` automatically generates a machine-local keypair at
+        - `/var/lib/shim-signed/mok/MOK.priv` and `/var/lib/shim-signed/mok/MOK.der`
+    - Signs every compiled `.ko` via `mokutil`
+        - if `mokutil` is missing or prebuilt `.deb` bypassed `dkms` hooks, signing/enrollment is skipped
+- RHEL
+    - Either uses pre-signed `kmod` RPMs signed with partner keys or build locally with `dkms`, `akmods` and signed using `/usr/src/kernels/$(uname -r)/scripts/sign-file` for `.ko` files or `pesign` for EFI/kernel binaries.
+- Arch
+    - Arch does not enable Secure Boot or ship with Microsoft signed `shim`
+    - Uses Secure Boot Manager `sbctl` after putting motherboard firmware into UEFI Setup Mode, this lets you generate and enroll your own `PK`, `KEK`, and `db` directly.
 
+## Phase 5: DC Fleet Ops and GPU Driver Failure Modes
 
+Automation and managing Secure Boot across a cluster introduces contraints that do not exist in single node or desktop.
+
+<img src="phase5.jpeg">
+
+- Centralized Fleet Keys vs Per Node MOKs
+    - Manual
+        - Every node generates its own unique DKMS keypair and requires manual console intervention on every server
+    - Automatic
+        - Generate a single org signed keypair, pre-enroll its public `.der` certificate into the OEM UEFI `db` via Redfish/BMC
+            - `racadm`, `hponcfg`, `ipmpitool` etc... during bare metal provisioning
+                - Enroll one shared MOKD once, sign custom modules in CI or `ansible`
+- Bleeding Edge Modules Skip MOK or Fail to Load
+    - Vendors bypassing DKMS
+    - Stale or Timeout `MokNew` Queue
+    - Custom Kernels without matching keys
+    - SBAT / `dbx` revocations
