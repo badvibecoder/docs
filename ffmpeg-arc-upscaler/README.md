@@ -75,3 +75,9 @@ frame=  300 fps=111 q=-0.0 Lsize=   72806KiB time=00:00:09.86 bitrate=60448.7kbi
 <img src="comp.png">
 
 This is not worlds better but it is much sharper when upscaled and is not relying on just a 2 dimension scale-up algorithm. 
+
+# 360p Upscale Test to 4K
+
+500% zoomed in comparison between high quality 360p and the 4K upscale with ffmpeg and ai_sr:
+
+<img src="360to4k.png">
